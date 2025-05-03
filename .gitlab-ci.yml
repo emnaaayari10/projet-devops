@@ -3,6 +3,7 @@ stages:
   - test
   - quality
   - package
+  - deploy
 
 cache:
   paths:
@@ -73,3 +74,21 @@ package_job:
       --batch-mode --errors --fail-at-end --show-version -DinstallAtEnd=true -DdeployAtEnd=true
     - docker compose build
     - docker compose push
+
+deploy_staging_job:
+  stage: deploy
+  image: alpine
+  services:
+    - docker:dind
+  variables:
+    PLAYWD: ip172-18-0-93-d0b5jd0l2o9000fvtjgg
+  script:
+    - apk add --no-cache docker-cli-compose
+    - docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY
+    - export DOCKER_HOST=tcp://$PLAYWD.direct.labs.play-with-docker.com:2375
+    - docker compose down
+    - docker compose up -d
+  environment:
+    name: staging
+    url: http://$PLAYWD-8080.direct.labs.play-with-docker.com
+
